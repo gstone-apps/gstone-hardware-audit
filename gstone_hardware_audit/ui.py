@@ -18,11 +18,12 @@
 
 from __future__ import annotations
 
+import os
 import socket
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QThread, QUrl, Signal
-from PySide6.QtGui import QBrush, QColor, QDesktopServices, QFont
+from PySide6.QtGui import QBrush, QColor, QDesktopServices, QFont, QImage, QTextDocument
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -233,6 +234,54 @@ h2 { margin-top: 0px; }
 <h3>Search and columns</h3>
 <p>Type in the search bar to filter by any text, or pick a category. Drag a column heading edge to resize any column.</p>
 """
+
+HOW_IT_GATHERS_PNG = "how-it-gathers.png"
+HOW_IT_GATHERS_ALT = (
+    "How gStone Hardware Audit gathers household hardware: "
+    "a network scan, a USB collector on other computers, and adding items by hand."
+)
+
+
+def how_it_gathers_png_candidates() -> list[Path]:
+    """Places the gathering diagram may live, packaged assets first."""
+    package = Path(__file__).resolve().parent
+    paths = [
+        package / "assets" / HOW_IT_GATHERS_PNG,
+        package.parent / "docs" / "diagrams" / HOW_IT_GATHERS_PNG,
+    ]
+    appdir = os.environ.get("APPDIR", "").strip()
+    if appdir:
+        root = Path(appdir)
+        paths.append(root / "opt" / "app" / "gstone_hardware_audit" / "assets" / HOW_IT_GATHERS_PNG)
+    return paths
+
+
+def find_how_it_gathers_png() -> Path | None:
+    for path in how_it_gathers_png_candidates():
+        try:
+            if path.is_file():
+                return path
+        except OSError:
+            continue
+    return None
+
+
+def help_html(image_width: int = 820) -> str:
+    """Help text with the gathering diagram at the top when the picture is present."""
+    picture = find_how_it_gathers_png()
+    if picture is None:
+        return HELP_HTML
+    width = max(280, int(image_width))
+    image = (
+        f'<p style="margin-top:0; margin-bottom:12px;">'
+        f'<img src="{HOW_IT_GATHERS_PNG}" width="{width}" alt="{HOW_IT_GATHERS_ALT}">'
+        f"</p>"
+    )
+    return HELP_HTML.replace(
+        "<h2>Using gStone Hardware Audit</h2>",
+        image + "<h2>Using gStone Hardware Audit</h2>",
+        1,
+    )
 
 
 def configure_tree_header(header: QHeaderView) -> None:
@@ -614,7 +663,13 @@ class SettingsDialog(FittedDialog):
         help_label.setFont(QFont(help_label.font().family(), 14, QFont.Weight.Bold))
         layout.addWidget(help_label)
         self.help_view = QTextBrowser()
-        self.help_view.setHtml(HELP_HTML)
+        self._help_diagram = QImage()
+        picture = find_how_it_gathers_png()
+        if picture is not None:
+            loaded = QImage(str(picture))
+            if not loaded.isNull():
+                self._help_diagram = loaded
+        self._refresh_help_guide()
         self.help_view.document().setDocumentMargin(14)
         self.help_view.setOpenExternalLinks(True)
         self.help_view.setMinimumHeight(320)
@@ -640,7 +695,31 @@ class SettingsDialog(FittedDialog):
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
+        self._refresh_help_guide()
         self.help_view.verticalScrollBar().setValue(0)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if hasattr(self, "_help_diagram"):
+            self._refresh_help_guide()
+
+    def _help_image_width(self) -> int:
+        viewport = self.help_view.viewport().width()
+        if viewport <= 0:
+            return 820
+        return max(280, viewport - 28)
+
+    def _refresh_help_guide(self) -> None:
+        if not self._help_diagram.isNull():
+            self.help_view.document().addResource(
+                QTextDocument.ResourceType.ImageResource,
+                QUrl(HOW_IT_GATHERS_PNG),
+                self._help_diagram,
+            )
+        scroll = self.help_view.verticalScrollBar().value()
+        self.help_view.setHtml(help_html(self._help_image_width()))
+        self.help_view.document().setDocumentMargin(14)
+        self.help_view.verticalScrollBar().setValue(scroll)
 
     def _refresh_backup_folder(self) -> None:
         shown = backup_folder_label()

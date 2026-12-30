@@ -85,6 +85,13 @@ if guide_draft.is_file():
     shutil.copy2(guide_draft, guide_asset)
 elif not guide_asset.is_file():
     raise SystemExit("USB stick guide is missing.")
+diagram_png = root / "docs" / "diagrams" / "how-it-gathers.png"
+diagram_asset = dest_pkg / "assets" / "how-it-gathers.png"
+if diagram_png.is_file():
+    diagram_asset.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(diagram_png, diagram_asset)
+elif not diagram_asset.is_file():
+    raise SystemExit("How-it-gathers diagram is missing.")
 PY
 
 chmod 755 "$APPDIR/opt/app/gstone-read-serials"

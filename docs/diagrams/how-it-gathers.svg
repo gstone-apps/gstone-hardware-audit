@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 640" width="1320" height="640" role="img" aria-labelledby="title desc">
+  <title id="title">How gStone Hardware Audit gathers household hardware</title>
+  <desc id="desc">gStone Hardware Audit on your main computer gathers hardware by network scan, a USB collector on other computers, and adding items by hand.</desc>
+  <defs>
+    <linearGradient id="stone" x1="0.12" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#D7DBE1"/>
+      <stop offset="0.48" stop-color="#9AA1AA"/>
+      <stop offset="1" stop-color="#5C646D"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-8%" y="-12%" width="116%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2A3138" flood-opacity="0.18"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M1.2 1.4 L10.4 6 L1.2 10.6 Z" fill="#0E8F78"/>
+    </marker>
+    <clipPath id="appClip">
+      <rect x="28" y="214" width="368" height="212" rx="18"/>
+    </clipPath>
+    <clipPath id="scanClip">
+      <rect x="500" y="48" width="430" height="120" rx="16"/>
+    </clipPath>
+    <clipPath id="collectorClip">
+      <rect x="500" y="260" width="430" height="120" rx="16"/>
+    </clipPath>
+    <clipPath id="handClip">
+      <rect x="500" y="472" width="430" height="120" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <!-- Own background so the picture stays readable on light and dark GitHub pages. -->
+  <rect width="1320" height="640" rx="22" fill="#E4E7EB"/>
+  <rect x="10" y="10" width="1300" height="620" rx="16" fill="#EEF1F4" stroke="#C5CCD4" stroke-width="2"/>
+
+  <!-- Left: the app on the main computer -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="214" width="368" height="212" rx="18" fill="url(#stone)"/>
+    <rect x="28" y="214" width="368" height="212" rx="18" fill="none" stroke="#4A525A" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#appClip)">
+    <rect x="48" y="232" width="328" height="8" rx="4" fill="#2AD4BF"/>
+  </g>
+  <text x="212" y="312" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="26" font-weight="700" fill="#1B1916">gStone Hardware Audit</text>
+  <text x="212" y="350" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="20" font-weight="600" fill="#1B1916">on your main computer</text>
+  <path d="M78 392 Q212 418 346 392" fill="none" stroke="#2AD4BF" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Branch from the app to the three gathering methods -->
+  <path d="M396 320 H444" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round"/>
+  <path d="M444 108 V532" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round"/>
+  <path d="M444 108 H488" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <path d="M444 320 H488" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <path d="M444 532 H488" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <!-- 1. Network scan -->
+  <g filter="url(#cardShadow)">
+    <rect x="500" y="48" width="430" height="120" rx="16" fill="#FFFDF8" stroke="#0E8F78" stroke-width="2.5"/>
+  </g>
+  <g clip-path="url(#scanClip)">
+    <rect x="500" y="48" width="12" height="120" fill="#2AD4BF"/>
+  </g>
+  <text x="532" y="98" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="26" font-weight="700" fill="#1B1916">1. Network scan</text>
+  <text x="532" y="132" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="20" font-weight="500" fill="#3D454D">finds devices on your home network</text>
+
+  <!-- 2. Collector -->
+  <g filter="url(#cardShadow)">
+    <rect x="500" y="260" width="430" height="120" rx="16" fill="#FFFDF8" stroke="#0E8F78" stroke-width="2.5"/>
+  </g>
+  <g clip-path="url(#collectorClip)">
+    <rect x="500" y="260" width="12" height="120" fill="#2AD4BF"/>
+  </g>
+  <text x="532" y="310" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="26" font-weight="700" fill="#1B1916">2. Collector</text>
+  <text x="532" y="344" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="20" font-weight="500" fill="#3D454D">on a USB stick</text>
+
+  <!-- Collector arrows out to the three machines -->
+  <path d="M930 320 H978" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round"/>
+  <path d="M978 214 V426" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round"/>
+  <path d="M978 214 H1032" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <path d="M978 320 H1032" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+  <path d="M978 426 H1032" fill="none" stroke="#0E8F78" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+
+  <g filter="url(#cardShadow)">
+    <rect x="1044" y="178" width="240" height="72" rx="14" fill="#F7F8FA" stroke="#8B939C" stroke-width="2"/>
+    <rect x="1044" y="284" width="240" height="72" rx="14" fill="#F7F8FA" stroke="#8B939C" stroke-width="2"/>
+    <rect x="1044" y="390" width="240" height="72" rx="14" fill="#F7F8FA" stroke="#8B939C" stroke-width="2"/>
+  </g>
+  <text x="1164" y="222" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="22" font-weight="600" fill="#1B1916">Living room PC</text>
+  <text x="1164" y="328" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="22" font-weight="600" fill="#1B1916">Kids' laptop</text>
+  <text x="1164" y="434" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="22" font-weight="600" fill="#1B1916">Office PC</text>
+
+  <!-- 3. Add by hand -->
+  <g filter="url(#cardShadow)">
+    <rect x="500" y="472" width="430" height="120" rx="16" fill="#FFFDF8" stroke="#0E8F78" stroke-width="2.5"/>
+  </g>
+  <g clip-path="url(#handClip)">
+    <rect x="500" y="472" width="12" height="120" fill="#2AD4BF"/>
+  </g>
+  <text x="532" y="522" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="26" font-weight="700" fill="#1B1916">3. Add by hand</text>
+  <text x="532" y="556" font-family="Noto Sans, DejaVu Sans, Liberation Sans, sans-serif" font-size="20" font-weight="500" fill="#3D454D">TV, printer, camera, bike, jewellery...</text>
+</svg>

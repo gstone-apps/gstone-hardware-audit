@@ -2,6 +2,8 @@
 
 **Hardware Database or insurance information?**
 
+![How gStone Hardware Audit gathers household hardware: a network scan, a USB collector on other computers, and adding items by hand.](docs/diagrams/how-it-gathers.png)
+
 Why not both? I'm crap at keeping records and at the same time I have a fair amount of IT kit, so I created this app to do both. You get a day-to-day hardware audit tool on the one hand. On the other, if your house is burgled, or there's a fire or flood, you can give your insurer the make, model and serial numbers for everything you're claiming for.
 
 Once you've got a complete inventory, save the PDF and keep a copy online or away from home, or print it. Do this a couple of times a year and you're well armed if the worst happens.
@@ -12,7 +14,7 @@ Once you've got a complete inventory, save the PDF and keep a copy online or awa
 
 - **Scans your computer** and lists the PC, its drives, screens, network cards, USB drives, Bluetooth headphones and speakers, and wireless keyboards and mice, all with serial numbers where the computer can read them.
 - **Tries to find other devices on your home network**, so you can scan your other Linux computers (once SSH is set up) or quickly add TVs, printers and consoles by hand.
-- **Collects from your other computers** with a simple double-click collector on a USB stick or cloud folder (kDrive, Dropbox and so on), with no setup needed on them. Just run it, save, and import.
+- **Collects from your other computers** with a simple double-click collector on an exFAT USB stick (the app explains how if yours isn't) or a cloud folder (kDrive, Dropbox and so on), with no setup needed on them. Just run it, save, and import.
 - **Prints an insurance-ready PDF** of your whole list, or just one machine, plus CSV and web page exports.
 - **Backs up your list** to a synced folder or a USB drive kept away from the house, with an automatic daily backup whenever your list changes.
 - **Private by design.** Nothing is ever sent to the internet or to us.
