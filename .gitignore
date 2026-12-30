@@ -1,0 +1,26 @@
+# Internal notes, briefs, trackers, and local README drafts
+BRIEF-*.md
+*-BRIEF*.md
+README-INTRO-*.md
+USB-STICK-GUIDE-DRAFT.md
+*.ods
+*.bak-*
+.claude/
+.cursor/
+docs/icon-options/
+
+# Tests stay on this machine and are not published
+tests/
+
+# Local inventory, collector output, and test data
+inventory.json
+scans/
+test-data/
+
+# Build output and caches
+dist/
+build/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*~

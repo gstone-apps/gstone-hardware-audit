@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=gStone Hardware Audit
+Comment=Household hardware list for insurance
+Exec=AppRun
+Icon=gstone-hardware-audit
+Terminal=false
+Categories=Utility;
+StartupNotify=true
+StartupWMClass=gstone-hardware-audit
+X-AppImage-Version=1.11
