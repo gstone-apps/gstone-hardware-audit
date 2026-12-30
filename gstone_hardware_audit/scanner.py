@@ -24,7 +24,6 @@ import re
 import socket
 import stat
 import subprocess
-import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
@@ -239,10 +238,8 @@ LSUSB_RE = re.compile(
     re.I,
 )
 
-SERIAL_HELPER_NAME = "gstone-read-serials"
-SERIAL_HELPER_COPY_PREFIX = "gstone-read-serials-"
-DMIDECODE_PATHS = ("/usr/sbin/dmidecode", "/usr/bin/dmidecode")
-CAT_PATHS = ("/usr/bin/cat", "/bin/cat")
+DMIDECODE_PATHS = ("/usr/sbin/dmidecode",)
+CAT_PATHS = ("/usr/bin/cat",)
 SYSFS_SERIAL_PATHS = (
     "/sys/class/dmi/id/product_serial",
     "/sys/class/dmi/id/board_serial",
@@ -272,39 +269,15 @@ ACCOUNT_LOCKED_MESSAGE = (
     "This account is locked, so the password prompt could not read the PC serial number. "
     "Unlock the account and try again. Nothing else was changed."
 )
-HELPER_MISSING_MESSAGE = (
-    "The serial-number helper is missing, so the PC serial number was not read."
-)
-HELPER_COPY_FAILED_MESSAGE = (
-    "The serial-number helper could not be copied to a private temporary file, "
-    "so the PC serial number was not read."
-)
 SERIAL_EMPTY_AFTER_ADMIN_MESSAGE = (
     "The password was accepted, but this computer did not report a serial number."
 )
+SERIAL_UNREADABLE_MESSAGE = (
+    "The PC serial number can't be read on this computer. "
+    "You can type it from the label."
+)
 
 _last_admin_serial_error = ""
-
-
-def serial_helper_path() -> Path | None:
-    candidates: list[Path] = []
-    env_root = os.environ.get("GSTONE_COLLECTOR_ROOT", "").strip()
-    if env_root:
-        candidates.append(Path(env_root) / SERIAL_HELPER_NAME)
-    appdir = our_appdir()
-    if appdir is not None:
-        candidates.append(appdir / "opt" / "app" / SERIAL_HELPER_NAME)
-    candidates.append(Path(__file__).resolve().parent / SERIAL_HELPER_NAME)
-    candidates.append(Path(__file__).resolve().parents[1] / SERIAL_HELPER_NAME)
-    seen: set[Path] = set()
-    for path in candidates:
-        resolved = path.resolve()
-        if resolved in seen:
-            continue
-        seen.add(resolved)
-        if resolved.is_file():
-            return resolved
-    return None
 
 
 def last_admin_serial_error() -> str:
@@ -319,14 +292,6 @@ def clear_admin_serial_error() -> None:
 def _set_admin_serial_error(message: str) -> None:
     global _last_admin_serial_error
     _last_admin_serial_error = message
-
-
-def _path_is_inside(path: Path, root: Path) -> bool:
-    try:
-        path.resolve().relative_to(root.resolve())
-        return True
-    except (OSError, ValueError):
-        return False
 
 
 def _root_owned_executable(candidates: tuple[str, ...]) -> Path | None:
@@ -350,72 +315,6 @@ def _root_owned_executable(candidates: tuple[str, ...]) -> Path | None:
     return None
 
 
-def serial_helper_copy_dir() -> str:
-    """Pick a 0700 folder under XDG_RUNTIME_DIR, outside any AppImage mount."""
-    runtime = (os.environ.get("XDG_RUNTIME_DIR") or "").strip()
-    if not runtime:
-        raise OSError("No private runtime folder is available for the serial helper.")
-    directory = Path(runtime)
-    try:
-        resolved = directory.resolve()
-    except OSError as exc:
-        raise OSError("No private runtime folder is available for the serial helper.") from exc
-    if not resolved.is_dir() or not os.access(resolved, os.W_OK | os.X_OK):
-        raise OSError("No private runtime folder is available for the serial helper.")
-    blocked = our_appdir()
-    if blocked is not None and _path_is_inside(resolved, blocked):
-        raise OSError("No private runtime folder is available for the serial helper.")
-    private = Path(tempfile.mkdtemp(prefix="gstone-serial-", dir=str(resolved)))
-    os.chmod(private, 0o700)
-    info = private.lstat()
-    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
-        try:
-            private.rmdir()
-        except OSError:
-            pass
-        raise OSError("The serial helper folder is not a private directory owned by this user.")
-    return str(private)
-
-
-def copy_serial_helper_for_admin(helper: Path) -> Path:
-    """Copy the helper into a 0700 mkdtemp folder that root can read after pkexec."""
-    data = Path(helper).read_bytes()
-    folder = Path(serial_helper_copy_dir())
-    fd, tmp_name = tempfile.mkstemp(prefix=SERIAL_HELPER_COPY_PREFIX, dir=str(folder))
-    path = Path(tmp_name)
-    try:
-        written = 0
-        while written < len(data):
-            written += os.write(fd, data[written:])
-        os.fchmod(fd, 0o700)
-    except Exception:
-        os.close(fd)
-        path.unlink(missing_ok=True)
-        try:
-            folder.rmdir()
-        except OSError:
-            pass
-        raise
-    os.close(fd)
-    info = path.lstat()
-    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
-        path.unlink(missing_ok=True)
-        try:
-            folder.rmdir()
-        except OSError:
-            pass
-        raise OSError("The serial helper copy is not a private file owned by this user.")
-    blocked = our_appdir()
-    if blocked is not None and _path_is_inside(path, blocked):
-        path.unlink(missing_ok=True)
-        try:
-            folder.rmdir()
-        except OSError:
-            pass
-        raise OSError("The serial helper copy is still inside the AppImage mount.")
-    return path
-
-
 def admin_serial_commands() -> list[list[str]]:
     """pkexec root-owned system binaries so no user-owned helper copy is needed."""
     commands: list[list[str]] = []
@@ -430,16 +329,11 @@ def admin_serial_commands() -> list[list[str]]:
     return commands
 
 
-def admin_serial_command(helper: Path | None = None) -> list[str] | None:
-    if helper is not None:
-        return ["pkexec", str(helper)]
+def admin_serial_command() -> list[str] | None:
     commands = admin_serial_commands()
     if commands:
         return commands[0]
-    target = serial_helper_path()
-    if target is None:
-        return None
-    return ["pkexec", str(target)]
+    return None
 
 
 def host_process_env() -> dict[str, str]:
@@ -869,73 +763,34 @@ def _serial_from_admin_result(result: subprocess.CompletedProcess[str]) -> tuple
 
 
 def _try_admin_serial() -> tuple[str, bool]:
-    """Return (serial, cancelled). Prefer pkexec of a root-owned system binary."""
+    """Return (serial, cancelled). Only pkexec root-owned dmidecode or cat."""
     clear_admin_serial_error()
     commands = admin_serial_commands()
-    if commands:
-        last_empty = False
-        for command in commands:
-            result, error = _run_admin_serial_command(command)
-            if error:
-                _set_admin_serial_error(error)
-                return "", True
-            if result is None:
-                _set_admin_serial_error(PKEXEC_FAILED_MESSAGE)
-                return "", True
-            serial, cancelled = _serial_from_admin_result(result)
-            if cancelled:
-                return "", True
-            if serial:
-                return serial, False
-            last_empty = True
-            if result.returncode != 0:
-                break
-        if last_empty:
-            _set_admin_serial_error(SERIAL_EMPTY_AFTER_ADMIN_MESSAGE)
-            return "", False
-    helper = serial_helper_path()
-    if helper is None:
-        _set_admin_serial_error(HELPER_MISSING_MESSAGE)
+    if not commands:
+        _set_admin_serial_error(SERIAL_UNREADABLE_MESSAGE)
         return "", True
-    copy_path: Path | None = None
-    copy_dir: Path | None = None
-    result: subprocess.CompletedProcess[str] | None = None
-    try:
-        try:
-            copy_path = copy_serial_helper_for_admin(helper)
-            copy_dir = copy_path.parent
-        except OSError:
-            _set_admin_serial_error(HELPER_COPY_FAILED_MESSAGE)
-            return "", True
-        command = admin_serial_command(copy_path)
-        if command is None:
-            _set_admin_serial_error(HELPER_MISSING_MESSAGE)
-            return "", True
+    last_empty = False
+    for command in commands:
         result, error = _run_admin_serial_command(command)
         if error:
             _set_admin_serial_error(error)
             return "", True
-    finally:
-        if copy_path is not None:
-            try:
-                copy_path.unlink(missing_ok=True)
-            except OSError:
-                pass
-        if copy_dir is not None:
-            try:
-                copy_dir.rmdir()
-            except OSError:
-                pass
-    if result is None:
-        _set_admin_serial_error(PKEXEC_FAILED_MESSAGE)
-        return "", True
-    serial, cancelled = _serial_from_admin_result(result)
-    if cancelled:
-        return "", True
-    if not serial:
+        if result is None:
+            _set_admin_serial_error(PKEXEC_FAILED_MESSAGE)
+            return "", True
+        serial, cancelled = _serial_from_admin_result(result)
+        if cancelled:
+            return "", True
+        if serial:
+            return serial, False
+        last_empty = True
+        if result.returncode != 0:
+            break
+    if last_empty:
         _set_admin_serial_error(SERIAL_EMPTY_AFTER_ADMIN_MESSAGE)
         return "", False
-    return serial, False
+    _set_admin_serial_error(SERIAL_UNREADABLE_MESSAGE)
+    return "", True
 
 
 def collect_system_serial(ask_admin: bool) -> tuple[str, str]:

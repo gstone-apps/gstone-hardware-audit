@@ -164,9 +164,12 @@ from gstone_hardware_audit.scanner import (
     scan_machine,
 )
 from gstone_hardware_audit.storage import (
+    INVENTORY_UNREADABLE_MESSAGE,
+    InventoryReadError,
     atomic_write_json,
     inventory_path,
     load_json,
+    load_own_inventory,
     ui_settings_path,
 )
 from gstone_hardware_audit.layout import (
@@ -776,6 +779,9 @@ class MainWindow(QMainWindow):
         self._local_worker: LocalScanWorker | None = None
         self._local_ask_admin = False
         self._local_cursor = False
+        self._inventory_locked = False
+        self._inventory_error = ""
+        self._inventory_warning_shown = False
         self._load_ui_settings()
         self._load_inventory()
         if self.demo:
@@ -810,7 +816,13 @@ class MainWindow(QMainWindow):
         atomic_write_json(ui_settings_path(), self._ui_settings_payload())
 
     def _load_inventory(self) -> None:
-        payload = load_json(inventory_path(), {"items": []})
+        try:
+            payload = load_own_inventory()
+        except InventoryReadError as exc:
+            self.items = []
+            self._inventory_locked = True
+            self._inventory_error = str(exc) or INVENTORY_UNREADABLE_MESSAGE
+            return
         loaded = items_from_document(payload)
         local_hostname = "Living-Room-PC" if self.demo else (socket.gethostname() or "")
         migrated = migrate_loaded_items(loaded, local_hostname=local_hostname)
@@ -820,10 +832,28 @@ class MainWindow(QMainWindow):
             self.save_inventory(auto_backup=False)
 
     def save_inventory(self, *, auto_backup: bool = True) -> None:
+        if self._inventory_locked:
+            if self.isVisible():
+                QMessageBox.warning(self, APP_NAME, self._inventory_error or INVENTORY_UNREADABLE_MESSAGE)
+            return
         self.items = relink_parents(self.items)
         atomic_write_json(inventory_path(), inventory_document(self.items))
         if auto_backup and not self.demo:
             maybe_auto_backup(self.items, self._ui_settings_payload())
+
+    def _warn_unreadable_inventory(self) -> None:
+        if not self._inventory_locked or self._inventory_warning_shown:
+            return
+        self._inventory_warning_shown = True
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle(APP_NAME)
+        box.setText(self._inventory_error or INVENTORY_UNREADABLE_MESSAGE)
+        restore_btn = box.addButton("Restore from a backup…", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Close", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        if box.clickedButton() is restore_btn:
+            self.restore_or_merge()
 
     def _build(self) -> None:
         root = QWidget()
@@ -981,6 +1011,7 @@ class MainWindow(QMainWindow):
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
         self._fit_toolbar()
+        self._warn_unreadable_inventory()
 
     def toggle_theme(self) -> None:
         self.dark = not self.dark
@@ -1500,10 +1531,17 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.StandardButton.Yes:
                 return
             try:
+                if self._inventory_locked:
+                    damaged = inventory_path()
+                    if damaged.exists() or damaged.is_symlink():
+                        stamp = damaged.with_name(f"inventory-unreadable-{damaged.stat().st_mtime_ns}.json")
+                        damaged.replace(stamp)
                 self.items = restore_replace(path, self.items)
             except Exception as exc:
                 QMessageBox.warning(self, APP_NAME, f"The list could not be restored.\n\n{exc}")
                 return
+            self._inventory_locked = False
+            self._inventory_error = ""
             self.save_inventory()
             self.refresh_tree()
             QMessageBox.information(self, APP_NAME, "The saved list is now in use.")
@@ -1514,6 +1552,8 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.warning(self, APP_NAME, f"The list could not be merged.\n\n{exc}")
             return
+        self._inventory_locked = False
+        self._inventory_error = ""
         self.save_inventory()
         self.refresh_tree()
         added = len(self.items) - before

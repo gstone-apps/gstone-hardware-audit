@@ -32,6 +32,15 @@ MIGRATION_MARKER_NAME = ".migrated-from-gstone-insurance-audit"
 FILE_MODE = 0o600
 DIR_MODE = 0o700
 MAX_UNTRUSTED_BYTES = 20 * 1024 * 1024
+MAX_OWN_INVENTORY_BYTES = 256 * 1024 * 1024
+INVENTORY_UNREADABLE_MESSAGE = (
+    "Your saved list could not be read. The file was left unchanged. "
+    "Restore from a backup instead of saving over it."
+)
+
+
+class InventoryReadError(Exception):
+    """The saved list could not be read and must not be overwritten."""
 
 
 def share_dir() -> Path:
@@ -189,3 +198,23 @@ def load_json(path: Path, default: Any) -> Any:
         return json.loads(read_limited_bytes(path).decode("utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError):
         return default
+
+
+def load_own_inventory(path: Path | None = None) -> Any:
+    """Load the app's own inventory.json without the untrusted-input size cap."""
+    target = Path(path) if path is not None else inventory_path()
+    try:
+        present = target.exists() or target.is_symlink()
+    except OSError as exc:
+        raise InventoryReadError(INVENTORY_UNREADABLE_MESSAGE) from exc
+    if not present:
+        return {"items": []}
+    try:
+        if target.is_symlink() or not target.is_file():
+            raise InventoryReadError(INVENTORY_UNREADABLE_MESSAGE)
+        payload = json.loads(read_limited_bytes(target, limit=MAX_OWN_INVENTORY_BYTES).decode("utf-8"))
+    except InventoryReadError:
+        raise
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise InventoryReadError(INVENTORY_UNREADABLE_MESSAGE) from exc
+    return payload

@@ -74,8 +74,6 @@ shutil.copytree(
     dest_pkg,
     ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.bak*", ".pytest_cache"),
 )
-helper = root / "gstone-read-serials"
-shutil.copy2(helper, appdir / "opt" / "app" / "gstone-read-serials")
 shutil.copy2(root / "LICENSE", appdir / "opt" / "app" / "LICENSE")
 shutil.copy2(root / "LICENSE", appdir / "usr" / "share" / "licenses" / "gstone-hardware-audit" / "LICENSE")
 guide_draft = root / "USB-STICK-GUIDE-DRAFT.md"
@@ -94,7 +92,6 @@ elif not diagram_asset.is_file():
     raise SystemExit("How-it-gathers diagram is missing.")
 PY
 
-chmod 755 "$APPDIR/opt/app/gstone-read-serials"
 cp "$ROOT/packaging/gstone-hardware-audit.svg" "$APPDIR/gstone-hardware-audit.svg"
 rsvg-convert -w 256 -h 256 "$ROOT/packaging/gstone-hardware-audit.svg" -o "$APPDIR/gstone-hardware-audit.png"
 cp "$APPDIR/gstone-hardware-audit.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/gstone-hardware-audit.svg"

@@ -95,15 +95,25 @@ def default_scans_dir(root: Path | None = None) -> Path:
     return (root or collector_root()) / "scans"
 
 
-def collector_import_folder(folder: Path) -> Path:
-    """Use the scans folder when it exists, otherwise the chosen folder."""
-    root = Path(folder)
-    scans = root / "scans"
+def real_scans_dir(root: Path) -> Path | None:
+    """Return scans/ only when it is a real folder, not a symlink."""
+    scans = Path(root) / "scans"
     try:
+        if scans.is_symlink():
+            return None
         if scans.is_dir():
             return scans
     except OSError:
-        return root
+        return None
+    return None
+
+
+def collector_import_folder(folder: Path) -> Path:
+    """Use the scans folder when it exists, otherwise the chosen folder."""
+    root = Path(folder)
+    scans = real_scans_dir(root)
+    if scans is not None:
+        return scans
     return root
 
 
@@ -268,8 +278,8 @@ def find_collector_files(folder: Path) -> list[dict[str, Any]]:
     candidates: list[Path] = []
     seen: set[Path] = set()
     search_dirs = [root]
-    scans = root / "scans"
-    if scans.is_dir():
+    scans = real_scans_dir(root)
+    if scans is not None:
         search_dirs.append(scans)
     for directory in search_dirs:
         try:
@@ -309,8 +319,18 @@ def friendly_save_error(exc: BaseException, folder: Path) -> str:
 def save_collector_document(path: Path, document: dict[str, Any]) -> None:
     folder = path.parent
     try:
+        if folder.is_symlink():
+            raise CollectorFormatError(
+                f"The folder {folder} is a shortcut, so the collector file was not saved there."
+            )
         folder.mkdir(parents=True, exist_ok=True)
+        if folder.is_symlink():
+            raise CollectorFormatError(
+                f"The folder {folder} is a shortcut, so the collector file was not saved there."
+            )
         atomic_write_json(path, document, mode=0o600)
+    except CollectorFormatError:
+        raise
     except OSError as exc:
         raise CollectorFormatError(friendly_save_error(exc, folder)) from exc
 
@@ -482,7 +502,11 @@ def prepare_collector_folder(destination: Path, source_root: Path | None = None)
         marker.write_text('{\n  "collector": true\n}\n', encoding="utf-8")
         (dest / COLLECTOR_README_NAME).write_text(PREPARE_README, encoding="utf-8")
         scans = dest / "scans"
+        if scans.is_symlink() or (scans.exists() and not scans.is_dir()):
+            scans.unlink()
         scans.mkdir(parents=True, exist_ok=True)
+        if scans.is_symlink() or not scans.is_dir():
+            raise OSError("The scans folder could not be created.")
     except OSError as exc:
         raise CollectorFormatError(friendly_save_error(exc, dest)) from exc
     return dest

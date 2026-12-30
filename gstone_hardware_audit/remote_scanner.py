@@ -69,7 +69,6 @@ from pathlib import Path
 TRY_SUDO = __TRY_SUDO__
 SUDO_PASSWORD = __SUDO_PASSWORD__
 SUDO_AUTH_FAILED = False
-SUDO_AUTH_MARKERS = ("incorrect password", "sorry, try again", "authentication failure")
 
 def read_bytes(path):
     try:
@@ -108,10 +107,6 @@ def useful(text):
         return ""
     return value
 
-def sudo_auth_failed(result):
-    blob = ((result.stderr or "") + "\n" + (result.stdout or "")).casefold()
-    return any(marker in blob for marker in SUDO_AUTH_MARKERS)
-
 def read_serial():
     global SUDO_AUTH_FAILED
     for path in (
@@ -144,11 +139,12 @@ def read_serial():
     stdin = (SUDO_PASSWORD + "\n") if SUDO_PASSWORD else None
     for args in commands:
         result = run(args, input_text=stdin, timeout=12)
-        if result is None:
+        if SUDO_PASSWORD:
+            if result is None or result.returncode != 0:
+                SUDO_AUTH_FAILED = True
+                return ""
+        elif result is None:
             continue
-        if SUDO_PASSWORD and sudo_auth_failed(result):
-            SUDO_AUTH_FAILED = True
-            return ""
         serial = useful(result.stdout)
         if serial:
             return serial
@@ -850,5 +846,5 @@ def scan_remote(target: str, try_sudo: bool = True, sudo_password: str = "") -> 
         raise RemoteScanError(f"Could not scan {host}. The remote machine did not return a hardware list.")
     system = data.get("system") if isinstance(data.get("system"), dict) else {}
     if data.get("sudo_auth_failed") or system.get("sudo_auth_failed"):
-        raise RemoteScanError(f"Wrong password for {host}.")
+        raise RemoteScanError(f"Wrong password, or sudo refused, for {host}.")
     return items_from_remote_payload(data)

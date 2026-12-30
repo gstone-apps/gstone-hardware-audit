@@ -210,7 +210,7 @@ def prune_auto_backups(folder: Path | None = None, keep: int = AUTO_KEEP) -> lis
     paths = [
         path
         for path in dest.glob(f"{AUTO_PREFIX}*.zip")
-        if path.is_file() and path.name.startswith(AUTO_PREFIX)
+        if _regular_backup_file(path) and path.name.startswith(AUTO_PREFIX)
     ]
     ordered = sorted(paths, key=lambda path: (path.stat().st_mtime, path.name), reverse=True)
     dropped = ordered[max(0, keep) :]
@@ -278,9 +278,16 @@ def _count_items_in_payload(payload: object) -> int:
     return len(items_from_document(payload))
 
 
+def _regular_backup_file(path: Path) -> bool:
+    try:
+        return path.is_file() and not path.is_symlink()
+    except OSError:
+        return False
+
+
 def inspect_backup(path: Path) -> BackupEntry | None:
     target = Path(path)
-    if not target.is_file():
+    if not _regular_backup_file(target):
         return None
     suffix = target.suffix.casefold()
     auto = target.name.startswith(AUTO_PREFIX)
@@ -323,7 +330,7 @@ def list_backups(folder: Path | None = None) -> list[BackupEntry]:
     except OSError:
         return []
     for path in entries:
-        if not path.is_file():
+        if not _regular_backup_file(path):
             continue
         name = path.name
         if name.startswith("gstone-notes"):
@@ -352,6 +359,8 @@ def list_backups(folder: Path | None = None) -> list[BackupEntry]:
 
 def read_backup_payload(path: Path) -> object:
     target = Path(path)
+    if not _regular_backup_file(target):
+        raise BackupError("That file did not contain a saved list.")
     if target.suffix.casefold() == ".json":
         try:
             payload = json.loads(read_limited_bytes(target).decode("utf-8"))
