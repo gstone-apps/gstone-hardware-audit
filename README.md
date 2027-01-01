@@ -2,6 +2,8 @@
 
 **Hardware Database or insurance information?**
 
+More gStone apps: https://gstone-apps.github.io/
+
 ![How gStone Hardware Audit gathers household hardware: a network scan, a USB collector on other computers, and adding items by hand.](docs/diagrams/how-it-gathers.png)
 
 Why not both? I'm crap at keeping records and at the same time I have a fair amount of IT kit, so I created this app to do both. You get a day-to-day hardware audit tool on the one hand. On the other, if your house is burgled, or there's a fire or flood, you can give your insurer the make, model and serial numbers for everything you're claiming for.
@@ -38,6 +40,12 @@ These pictures use a made-up household list.
 
 ![PDF page — Dark](docs/screenshots/pdf-page-dark.png)
 ![PDF page — Light](docs/screenshots/pdf-page-light.png)
+
+## Install
+
+1. Download `gStone-Hardware-Audit-x.x-x86_64.AppImage` from [Releases](https://github.com/gstone-apps/gstone-hardware-audit/releases/latest) or [AppImageHub](https://www.appimagehub.com/p/2385947/)
+2. Right-click it, open Properties, and tick **Allow executing as program** (or run `chmod +x gStone-Hardware-Audit-*.AppImage`)
+3. Double-click it to start
 
 ## Collector on another computer
 
