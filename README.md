@@ -2,6 +2,8 @@
 
 **Hardware Database or insurance information?**
 
+More gStone apps: https://gstone-apps.github.io/
+
 ![How gStone Hardware Audit gathers household hardware: a network scan, a USB collector on other computers, and adding items by hand.](docs/diagrams/how-it-gathers.png)
 
 Why not both? I'm crap at keeping records and at the same time I have a fair amount of IT kit, so I created this app to do both. You get a day-to-day hardware audit tool on the one hand. On the other, if your house is burgled, or there's a fire or flood, you can give your insurer the make, model and serial numbers for everything you're claiming for.
@@ -39,6 +41,12 @@ These pictures use a made-up household list.
 ![PDF page — Dark](docs/screenshots/pdf-page-dark.png)
 ![PDF page — Light](docs/screenshots/pdf-page-light.png)
 
+## Install
+
+1. Download `gStone-Hardware-Audit-x.x-x86_64.AppImage` from [Releases](https://github.com/gstone-apps/gstone-hardware-audit/releases/latest) or [AppImageHub](https://www.appimagehub.com/p/2385947/)
+2. Right-click it, open Properties, and tick **Allow executing as program** (or run `chmod +x gStone-Hardware-Audit-*.AppImage`)
+3. Double-click it to start
+
 ## Collector on another computer
 
 1. Open **Collect & Backup ▾**, click **Prepare Collector Folder…**, and pick a USB stick or a cloud folder from the list. You can also choose another folder. If the stick is formatted as FAT32, the collector is not copied: FAT32 can't run programs. The app asks whether you want step-by-step instructions to fix it. Yes saves a large-text PDF, **gStone - How to prepare a USB stick.pdf**, in your Downloads folder and opens it. exFAT, NTFS, and Linux formats are prepared as usual.
@@ -64,4 +72,4 @@ GNU General Public License v3.0 (GPLv3). © 2026 Wayne Fletcher (gStone)
 
 ---
 
-**How these apps are built:** I design and test every app myself, with Cursor helping write and review the code. Every release is checked by two separate systems, tested on clean machines before it goes up, and the full source code is open on GitHub for anyone to inspect.
+**How these apps are built:** I design and test every app myself, with Cursor and Grok Bot helping write and review the code. Every release is checked by two separate systems, tested on clean machines before it goes up, and the full source code is open on GitHub for anyone to inspect.
